@@ -1,0 +1,255 @@
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Angel Broking</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet"
+          href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script
+            src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script
+            src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <script src="/webjars/jquery/jquery.min.js"></script>
+    <script src="/webjars/sockjs-client/sockjs.min.js"></script>
+    <script src="/webjars/stomp-websocket/stomp.min.js"></script>
+    <script src="/app.js"> </script>
+    <script>
+        function calDiff() {
+                var oldPrice = document.getElementById('oldPrice').value;
+                var newPrice = document.getElementById('newPrice').value;
+                var percentage = (newPrice - oldPrice) / oldPrice;
+                var changePercentage = (percentage * 100).toFixed(2);
+                var result= document.getElementById('result')
+                if(changePercentage<0){
+                    result.innerText = changePercentage +"%";
+                    result.style.color = "red";
+                    result.style.backgroundColor = "yellow";
+                }else{
+                    result.innerText = changePercentage+"%";
+                    result.style.color = "green";
+                    result.style.backgroundColor = "yellow";
+                }
+         }
+
+    </script>
+    <style>
+        /* Remove the navbar's default margin-bottom and rounded borders */
+        .navbar {
+            margin-bottom: 0;
+            border-radius: 0;
+        }
+
+        /* Add a gray background color and some padding to the footer */
+        footer {
+            background-color: #f2f2f2;
+            padding: 25px;
+        }
+
+        .carousel-inner img {
+            width: 100%; /* Set width to 100% */
+            margin: auto;
+            min-height: 200px;
+        }
+
+        /* Hide the carousel text when the screen is less than 600 pixels wide */
+        @media ( max-width : 600px) {
+            .carousel-caption {
+                display: none;
+            }
+        }
+
+        .well {
+            background-color: #dff0d8;
+            border: 1px solid #555;
+        }
+
+        .center {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        table {
+            font-family: arial, sans-serif;
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        td, th {
+            border: 1px solid;
+            text-align: center;
+            padding: 4px;
+        }
+
+        .gainer {
+            color: green;
+        }
+
+        .loser {
+            color: red;
+        }
+
+        .disabled {
+            color: grey;
+        }
+
+        th {
+            background-color: #f2f8fb;
+        }
+    </style>
+</head>
+<div class="container text-center">
+    <br>
+    <div class="row" style="margin-top: 10px;">
+        <div class="col-sm-3">
+            <div>
+                <form th:action="@{/login}" method="post">
+                    <table>
+                        <tr>
+                            <th colspan="2"><span>Login Required</span></th>
+                        </tr>
+                        <tr>
+                            <td>User:</td>
+                            <td><input type='text' name='username'></td>
+                        </tr>
+                        <tr>
+                            <td>Password:</td>
+                            <td><input type='password' name='password'/></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><input name="submit" type="submit" value="submit"/></td>
+                        </tr>
+                    </table>
+                </form>
+
+            </div>
+        </div>
+        <div class="col-sm-3">
+            <div>
+                <table>
+                    <tr>
+                        <td th:if="${sgdToInr}">1 SGD <span th:text="${sgdToInr}"></span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-sm-3">
+            <div>
+                <table>
+                    <tr>
+                        <th colspan="3"><span>Percentage</span></th>
+                    </tr>
+                    <tr>
+                        <td><input type='text' style="width:100px;" id="oldPrice" name='username'></td>
+                        <td><input type='text' style="width:100px;" id="newPrice"  name='username'></td>
+                        <td><input name="submit" type="button" id="calDiff" onclick="calDiff()" value="Cal"/></td>
+                    </tr>
+                    <tr >
+                        <td colspan="3"><span>Result: <span id="result"></span> </span></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="row" style="margin-top: 10px;">
+        <div class="col-sm-3">
+            <div>
+                <form th:action="@{/register}" method="post">
+                    <table>
+                        <tr>
+                            <th colspan="2"><span>Register</span></th>
+                        </tr>
+                        <tr>
+                            <td>User:</td>
+                            <td><input type='text' name='username'></td>
+                        </tr>
+                        <tr>
+                            <td>Password:</td>
+                            <td><input type='password' name='password'/></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><input name="submit" type="submit" value="submit"/></td>
+                        </tr>
+                    </table>
+                </form>
+                <div th:if="${error}">
+                    <p th:text="${error}">Error message</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-2">
+            <div>
+                <table>
+                    <tr>
+                        <th colspan="5">Top 10 Gainers</th>
+                    </tr>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>1W</th>
+                    </tr>
+                    <tr th:each="topGainer, iterStat : ${topGainers}"
+                        th:classappend="${iterStat.index % 2 == 0}?even-row:odd-row">
+                        <td th:text="${topGainer.symbol}"></td>
+                        <td th:text="${topGainer.change}" class="gainer"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-sm-2">
+            <div>
+                <table>
+                    <tr>
+                        <th colspan="5">Top 10 Gainers</th>
+                    </tr>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>1W</th>
+                    </tr>
+                    <tr th:each="topGainer, iterStat : ${topGainers}"
+                        th:classappend="${iterStat.index % 2 == 0}?even-row:odd-row">
+                        <td th:text="${topGainer.symbol}"></td>
+                        <td th:text="${topGainer.change}" class="gainer"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-sm-2">
+            <div>
+                <table>
+                    <tr>
+                        <th colspan="5">Top 10 Gainers</th>
+                    </tr>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>1W</th>
+                    </tr>
+                    <tr th:each="topGainer, iterStat : ${topGainers}"
+                        th:classappend="${iterStat.index % 2 == 0}?even-row:odd-row">
+                        <td th:text="${topGainer.symbol}"></td>
+                        <td th:text="${topGainer.change}" class="gainer"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="col-sm-2">
+            <div>
+                <table>
+                    <tr>
+                        <th colspan="5">Top 10 Gainers</th>
+                    </tr>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>1W</th>
+                    </tr>
+                    <tr th:each="topGainer, iterStat : ${topGainers}"
+                        th:classappend="${iterStat.index % 2 == 0}?even-row:odd-row">
+                        <td th:text="${topGainer.symbol}"></td>
+                        <td th:text="${topGainer.change}" class="gainer"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
